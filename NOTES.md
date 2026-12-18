@@ -94,3 +94,22 @@ Stock tree ChopinKernels/android_kernel_chopin_android_T T @0647a49
 - KERNEL_LOCALVERSION kept at wu's "-gaa24d707761c" (user considered
   "-8620" on 2026-12-19 then reversed: keep original, vendor vermagic).
 - Still NOT compiled or boot-tested locally; Actions run is the compile test.
+
+## Build result (2026-12-19)
+
+- Run 50361596940 cancelled before building: push events have empty
+  workflow inputs, which fell through to the SUSFS 1.5.5 variant.
+  Fixed by defaulting empty inputs to susfs2/full (7d04d3c).
+- Run 50361654679 failed compiling fs/open.c: filename_lookup implicit
+  declaration. Fixed in bakasu_hooks.py (export + declare, df0c853).
+- Run 50362724733 succeeded; AK3 template still carried osm0sis tuna
+  example device names/ramdisk mods, stripped in 7463871.
+- Final run 50365136116 succeeded 02:52-03:03 CST (11m22s), release
+  chopin-susfs2-full-4, asset
+  chopin-MIUI14-A13-BakaSU-20261218140319-Anykernel3.zip
+  (16,198,856 bytes, sha256
+  4825719587f6f77febaba8dfb4a63b37fec9a870cb7356f8e7e6da242aeee34f).
+  Image.gz 13,439,683 bytes, Linux 4.14.186-gaa24d707761c, proton-clang 13.
+  NOTE: /proc/config.gz will show stock_defconfig (Xiaomi hardcodes
+  IKCONFIG source), not the build config.
+- NOT boot-tested. Backup boot+dtbo before flashing; MIUI14 only.
