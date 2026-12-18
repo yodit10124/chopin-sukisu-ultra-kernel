@@ -1117,6 +1117,9 @@ jobs:
             sed -i 's/IS_SLOT_DEVICE=0;/is_slot_device=auto;/g' Anykernel3/anykernel.sh
             sed -i 's|^kernel.string=.*|kernel.string=chopin MIUI14-A13 BakaSU+SUSFS|g' Anykernel3/anykernel.sh
             sed -i 's|^device.name1=.*|device.name1=chopin|g' Anykernel3/anykernel.sh
+            # strip osm0sis tuna example: extra device names + ramdisk mods
+            sed -i '/^device.name[234]=/d' Anykernel3/anykernel.sh
+            sed -i '/^# init.rc$/,/^write_boot;/c\write_boot;' Anykernel3/anykernel.sh
             echo "Now using official Anykernel3."
           else
             echo "Now using custom Anykernel3."
