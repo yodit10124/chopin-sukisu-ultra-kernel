@@ -111,8 +111,9 @@ jobs:
           if [[ "${{ env.PURE_KERNEL }}" == "true" ]]; then
             VARIANT=pure
             echo "SUSFS_ENABLE=false" >> $GITHUB_ENV
-          elif [[ "${{ inputs.susfs2 }}" == "true" ]]; then
-            VARIANT=susfs2-${{ inputs.susfs_profile }}
+          elif [[ "${{ inputs.susfs2 }}" == "true" || -z "${{ inputs.susfs2 }}" ]]; then
+            # push events have empty inputs: default to susfs2 full (BakaSU)
+            VARIANT=susfs2-${{ inputs.susfs_profile || 'full' }}
             echo "SUSFS2=true" >> $GITHUB_ENV
             echo "SUSFS_ENABLE=false" >> $GITHUB_ENV
           elif [[ "${{ inputs.susfs }}" == "false" ]]; then
@@ -392,7 +393,7 @@ jobs:
             echo "# CONFIG_KSU_MANUAL_HOOK is not set" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
             echo "CONFIG_KALLSYMS=y" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
             echo "CONFIG_KALLSYMS_ALL=y" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
-            PROFILE="${{ inputs.susfs_profile }}"
+            PROFILE="${{ inputs.susfs_profile || 'full' }}"
             if [[ "$PROFILE" == "full" || "$PROFILE" == "core" ]]; then
               echo "CONFIG_KSU_SUSFS_SUS_PATH=y" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
               echo "CONFIG_KSU_SUSFS_SPOOF_UNAME=y" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
