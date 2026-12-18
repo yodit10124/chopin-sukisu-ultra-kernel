@@ -3,7 +3,7 @@
 **设备**：Redmi Note 10 Pro 5G（chopin，MT6891 天玑1100，型号 M2104K10AC）
 **系统**：MIUI 14 / Android 13
 **内核**：Linux 4.14.186（非 GKI）
-**Root**：SukiSU Ultra（SukiSU-Nova）builtin-new 分支 + SUSFS 内联 hook
+**Root**：BakaSU（固定提交 963810b）+ SUSFS v2.4.0 内联 hook
 **打包**：AnyKernel3（TWRP 卡刷）
 
 ---
@@ -13,7 +13,7 @@
 1. 推送代码到仓库 `main` 分支，Actions 会自动开始；也可以在 **Actions** 页面手动 **Run workflow**。
 2. 约 40–70 分钟后：
    - 日志末尾 **Summary** 显示内核版本与包名；
-   - **Artifacts** 下载 `Kernel-chopin-MIUI14-A13-SukiSU-*.zip`；
+   - **Artifacts** 下载 `Kernel-chopin-MIUI14-A13-BakaSU-*.zip`；
    - 同时自动创建 **Release**，可直接分享链接。
 3. 把 zip 拷到手机，TWRP → 安装 → 选择 zip → 滑动刷入 → 重启。
 
@@ -33,11 +33,11 @@
 | 项目 | 状态 | 说明 |
 |---|---|---|
 | 非 GKI 4.14.186 | ✅ | 小米开源 chopin Android T 内核树（ChopinKernels/android_kernel_chopin_android_T，分支 T） |
-| SukiSU Ultra | ✅ | builtin-new 分支，手动 hook：execve / faccessat / newfstatat / reboot |
-| SUSFS | ✅ | susfs4ksu `kernel-4.14` 内联 hook（SUS_PATH / SUS_MOUNT / SUS_KSTAT / SPOOF_UNAME / OPEN_REDIRECT 等） |
+| BakaSU | ✅ | 固定提交 963810b，SUSFS inline hook（seria hook 集移植） |
+| SUSFS | ✅ | v2.4.0 4.14 backport 内联 hook（SUS_PATH / SUS_MOUNT / SUS_KSTAT / SPOOF_UNAME / OPEN_REDIRECT 等） |
 | KPM | ❌ | SukiSU 的 KPM 只在 Linux 5.10+ 编译，4.14 会被源码强制编译掉，上游限制 |
 | 版本后缀 | ✅ | `4.14.186-B站by吴风数码`（`LOCALVERSION`） |
-| 管理器 | 不打包 | 自行安装 SukiSU Ultra 最新版管理器 |
+| 管理器 | 不打包 | 自行安装 BakaSU 管理器 |
 
 ---
 

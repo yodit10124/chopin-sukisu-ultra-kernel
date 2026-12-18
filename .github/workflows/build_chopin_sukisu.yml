@@ -1,4 +1,4 @@
-name: Chopin (Redmi Note 10 Pro 5G / MIUI14 A13) SukiSU Ultra + SUSFS
+name: Chopin (Redmi Note 10 Pro 5G / MIUI14 A13) BakaSU + SUSFS
 on:
   workflow_call:
   workflow_dispatch:
@@ -12,12 +12,12 @@ on:
         description: "Enable SUSFS integration"
         type: choice
         options: ["true", "false"]
-        default: "true"
+        default: "false"
       susfs2:
         description: "Enable SUSFS 2.x backport (4.14)"
         type: choice
         options: ["false", "true"]
-        default: "false"
+        default: "true"
       susfs_profile:
         description: "SUSFS 2.x feature profile"
         type: choice
@@ -36,10 +36,10 @@ env:
   PURE_KERNEL: ${{ inputs.pure || 'false' }}
   PATCHES_SOURCE: ""
   PATCHES_BRANCH: ""
-  HOOK_METHOD: "sukisu" # 4.14 minimal hooks for SukiSU-Nova builtin branch
+  HOOK_METHOD: "bakasu" # BakaSU SUSFS inline hooks (Patches/bakasu_hooks.py)
   HOOK_NEWER: "false"
   PROFILE_NAME: "chopin_miui14_a13_sukisu.env"
-  KERNELSU_SUS_PATCH: "false" # SukiSU builtin branch already carries the SUSFS glue
+  KERNELSU_SUS_PATCH: "false" # BakaSU carries SUSFS glue; seria compat patch applied after clone
   KPM_ENABLE: "false" # SukiSU KPM only builds on Linux 5.10+; 4.14 compiles it out
   KPM_PATCH_SOURCE: "https://raw.githubusercontent.com/SukiSU-Ultra/SukiSU_patch/refs/heads/main/kpm/patch_linux"
   GENERATE_DTB: "false"
@@ -320,7 +320,9 @@ jobs:
         run: |
           cd $GITHUB_WORKSPACE
           git clone --recursive ${{ env.KERNEL_SOURCE }} -b ${{ env.KERNEL_BRANCH }} device_kernel --depth=1
-          if [[ -n "${{ env.DEFCONFIG_SOURCE }}" ]]; then
+          if [[ -f "$GITHUB_WORKSPACE/defconfigs/${{ env.DEFCONFIG_NAME }}" ]]; then
+            cp "$GITHUB_WORKSPACE/defconfigs/${{ env.DEFCONFIG_NAME }}" device_kernel/arch/arm64/configs/${{ env.DEFCONFIG_NAME }}
+          elif [[ -n "${{ env.DEFCONFIG_SOURCE }}" ]]; then
             if [[ -d "device_kernel/arch/arm64/configs" ]]; then
                 wget ${{ env.DEFCONFIG_SOURCE }} -O device_kernel/arch/arm64/configs/${{ env.DEFCONFIG_NAME }}
             else
@@ -386,7 +388,10 @@ jobs:
           fi
           if [[ "${{ env.SUSFS2 }}" == "true" ]]; then
             echo "CONFIG_KSU_SUSFS=y" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
-            echo "CONFIG_KSU_SUSFS_INLINE_HOOK=y" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
+            echo "# CONFIG_KSU_TRACEPOINT_HOOK is not set" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
+            echo "# CONFIG_KSU_MANUAL_HOOK is not set" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
+            echo "CONFIG_KALLSYMS=y" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
+            echo "CONFIG_KALLSYMS_ALL=y" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
             PROFILE="${{ inputs.susfs_profile }}"
             if [[ "$PROFILE" == "full" || "$PROFILE" == "core" ]]; then
               echo "CONFIG_KSU_SUSFS_SUS_PATH=y" >> ./arch/$ARCH/configs/${{ env.DEFCONFIG_NAME }}
@@ -467,7 +472,14 @@ jobs:
                 false
             else
                 rm -rf KernelSU && rm -rf KernelSU-Next
-                git clone ${{ env.KERNELSU_SOURCE }} -b ${{ env.KERNELSU_BRANCH }} ${{ env.KERNELSU_NAME }}
+                if [[ "${{ env.KERNELSU_BRANCH }}" =~ ^[0-9a-f]{40}$ ]]; then
+                  git clone ${{ env.KERNELSU_SOURCE }} ${{ env.KERNELSU_NAME }}
+                  git -C ${{ env.KERNELSU_NAME }} checkout --quiet ${{ env.KERNELSU_BRANCH }}
+                else
+                  git clone ${{ env.KERNELSU_SOURCE }} -b ${{ env.KERNELSU_BRANCH }} ${{ env.KERNELSU_NAME }}
+                fi
+                git -C ${{ env.KERNELSU_NAME }} apply /tmp/Patches/bakasu-susfs-v2.4.0.patch
+                echo "BakaSU pinned at $(git -C ${{ env.KERNELSU_NAME }} rev-parse HEAD), seria SUSFS compat patch applied"
                 ln -sfn "$(realpath --relative-to="$GITHUB_WORKSPACE/device_kernel/drivers" "$GITHUB_WORKSPACE/device_kernel/${{ env.KERNELSU_NAME }}/kernel")" "$GITHUB_WORKSPACE/device_kernel/drivers/kernelsu"
                 ls -l "$GITHUB_WORKSPACE/device_kernel/drivers/kernelsu" || true
                 grep -q "kernelsu" "$GITHUB_WORKSPACE/device_kernel/drivers/Makefile" || printf "\nobj-\$(CONFIG_KSU) += kernelsu/\n" >> $GITHUB_WORKSPACE/device_kernel/drivers/Makefile
@@ -552,7 +564,7 @@ jobs:
           cd $GITHUB_WORKSPACE
           if grep -q "ksu_handle_execveat" "device_kernel/fs/exec.c"; then
             echo "Your kernel source code appears to have been manually patched, so this step is skipped."
-          elif [[ "${{ env.SUSFS_ENABLE }}" == "true" ]]; then
+          elif [[ "${{ env.SUSFS_ENABLE }}" == "true" || "${{ env.HOOK_METHOD }}" == "bakasu" ]]; then
             echo "SUSFS: hooks are applied after the SUSFS kernel patch."
           else
             if [[ "${{ env.HOOK_METHOD }}" == "sukisu" ]]; then
@@ -653,18 +665,22 @@ jobs:
             find . -name "*.rej" -print -exec cat {} \; || true
           fi
 
-      - name: Patch Kernel of SukiSU SUSFS hooks (kernel-filename ABI)
+      - name: Patch Kernel of BakaSU SUSFS hooks (inline hook ABI)
         if: (env.SUSFS_ENABLE == 'true' || env.SUSFS2 == 'true') && env.PURE_KERNEL != 'true'
         shell: bash
         run: |
           cd $GITHUB_WORKSPACE
-          cp /tmp/Patches/sukisu_hooks.py device_kernel/
+          cp /tmp/Patches/bakasu_hooks.py device_kernel/
           cd device_kernel
-          python3 sukisu_hooks.py --susfs
-          grep -n "ksu_handle_faccessat(&__ksu_dfd" fs/namei.c
+          python3 bakasu_hooks.py
+          grep -n "ksu_handle_faccessat(&dfd" fs/open.c
           grep -n "ksu_handle_execveat(&fd" fs/exec.c
+          grep -n "ksu_handle_sys_read(fd" fs/read_write.c
+          grep -n "ksu_handle_stat(&dfd" fs/stat.c
+          grep -n "ksu_handle_vfs_fstat(fd" fs/stat.c
           grep -n "ksu_handle_sys_reboot(magic1" kernel/reboot.c
-          grep -n "ksu_handle_setresuid(ruid" kernel/sys.c
+          grep -n "ksu_handle_setresuid(from_kuid" kernel/sys.c
+          grep -n "ksu_handle_input_handle_event(&type" drivers/input/input.c
 
       - name: Install manager driver fd without SUSFS SID dependency
         if: false
@@ -1095,10 +1111,10 @@ jobs:
           mkdir -p tmp
 
           if [[ "${{ env.AK3_SOURCE }}" =~ "osm0sis" ]]; then
-            sed -i 's/do.devicecheck=1/do.devicecheck=0/g' Anykernel3/anykernel.sh
+            # keep do.devicecheck=1 with device.name1=chopin (set below)
             sed -i 's!BLOCK=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;!BLOCK=auto;!g' Anykernel3/anykernel.sh
             sed -i 's/IS_SLOT_DEVICE=0;/is_slot_device=auto;/g' Anykernel3/anykernel.sh
-            sed -i 's|^kernel.string=.*|kernel.string=chopin MIUI14-A13 SukiSU+SUSFS|g' Anykernel3/anykernel.sh
+            sed -i 's|^kernel.string=.*|kernel.string=chopin MIUI14-A13 BakaSU+SUSFS|g' Anykernel3/anykernel.sh
             sed -i 's|^device.name1=.*|device.name1=chopin|g' Anykernel3/anykernel.sh
             echo "Now using official Anykernel3."
           else
@@ -1235,7 +1251,7 @@ jobs:
             ROM: MIUI 14 (Android 13)
             Kernel: Linux 4.14.186${{ env.KERNEL_LOCALVERSION }}
             Variant: ${{ env.VARIANT }}
-            Root: SukiSU-Nova (SukiSU Ultra) builtin branch + SUSFS inline hooks
+            Root: BakaSU (pinned 963810b) + SUSFS v2.4.0 inline hooks
             Package: AnyKernel3, flash in TWRP
             Build: ${{ github.sha }}
           files: device_kernel/${{ env.PACK_NAME }}
@@ -1250,8 +1266,8 @@ jobs:
             echo "### chopin kernel build"
             echo ""
             echo "- Kernel: 4.14.186${{ env.KERNEL_LOCALVERSION }}"
-            echo "- SukiSU: ${{ env.KERNELSU_BRANCH }} (${{ env.KERNELSU_NAME }})"
+            echo "- BakaSU: ${{ env.KERNELSU_BRANCH }} (${{ env.KERNELSU_NAME }})"
             echo "- SUSFS: ${{ env.SUSFS_ENABLE }}"
-            echo "- KPM: disabled (SukiSU compiles KPM out below Linux 5.10)"
+            echo "- KPM: disabled"
             echo "- Package: ${{ env.PACK_NAME }}"
           } >> "$GITHUB_STEP_SUMMARY"
