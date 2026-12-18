@@ -305,4 +305,30 @@ patch("fs/exec.c", [
      "}\n"),
 ])
 
+# filename_lookup() is static in stock fs/namei.c with no declaration;
+# seria exports it under CONFIG_KSU_SUSFS and declares it in fs/internal.h
+# (fs/open.c and fs/stat.c both include internal.h).
+patch("fs/internal.h", [
+    ("int filename_lookup(int dfd",
+     "struct mount;\n"
+     "struct shrink_control;\n",
+     "struct mount;\n"
+     "struct shrink_control;\n"
+     "\n"
+     "#ifdef CONFIG_KSU_SUSFS\n"
+     "struct filename;\n"
+     "int filename_lookup(int dfd, struct filename *name, unsigned int flags,\n"
+     "\t\t    struct path *path, struct path *root);\n"
+     "#endif\n"),
+])
+
+patch("fs/namei.c", [
+    ("#ifndef CONFIG_KSU_SUSFS\nstatic\n#endif\nint filename_lookup",
+     "static int filename_lookup(int dfd, struct filename *name, unsigned flags,\n",
+     "#ifndef CONFIG_KSU_SUSFS\n"
+     "static\n"
+     "#endif\n"
+     "int filename_lookup(int dfd, struct filename *name, unsigned flags,\n"),
+])
+
 print("bakasu hooks applied")
