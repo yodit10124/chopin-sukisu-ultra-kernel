@@ -126,3 +126,7 @@ Stock tree ChopinKernels/android_kernel_chopin_android_T T @0647a49
   symbols, so workflow config appends unchanged.
 - Pin updated in profile; release text updated. Manager must be
   upgraded to BakaSU v1.0.0 APK to match UAPI 7 ksud.
+- Run 51087060795 failed: new uid_policy.c uses EPOLLIN/EPOLLRDNORM
+  without linux/eventpoll.h on 4.14 (upstream fixed after v1.0.0 in
+  477ae3f). Added the include to bakasu-susfs-v2.4.0.patch; verified
+  the updated patch applies cleanly to a fresh v1.0.0 checkout.

@@ -89,3 +89,14 @@ index 8af7412da54b92add75cc2d701497b42d3a5a625..413e0d29c04716dbdb87cae83b05cc55
  }
  #endif
  
+diff --git a/kernel/policy/uid_policy.c b/kernel/policy/uid_policy.c
+--- a/kernel/policy/uid_policy.c
++++ b/kernel/policy/uid_policy.c
+@@ -2,6 +2,7 @@
+ #include <linux/atomic.h>
+ #include <linux/err.h>
+ #include <linux/file.h>
++#include <linux/eventpoll.h>
+ #include <linux/fs.h>
+ #include <linux/limits.h>
+ #include <linux/mm.h>
