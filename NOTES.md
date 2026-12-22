@@ -133,3 +133,12 @@ Stock tree ChopinKernels/android_kernel_chopin_android_T T @0647a49
 - Run 51088875420 failed: eventpoll.h included before fs.h breaks on
   4.14 (header not self-contained: INIT_LIST_HEAD/struct file/capable).
   Moved the include after linux/poll.h.
+- Run 51090217950 succeeded (2026-12-22 15:03-15:09 UTC, ~6m42s),
+  release chopin-susfs2-full-7, asset
+  chopin-MIUI14-A13-BakaSU-20261222100939-Anykernel3.zip
+  (16,197,236 bytes, sha256
+  ac1f4ca85f37bf75b6709dd3d1a3885e2276d2bc498cb92e16f0da2ebae652ca).
+  Image.gz 13,441,118 bytes, Linux 4.14.186-gaa24d707761c;
+  Image strings show v1.0.0-5a0e8dd6-dirty, [ksu_uid_policy] and
+  fastbootd rescue (UAPI 7 code present). AK3 devicecheck=1,
+  device.name1=chopin only. NOT boot-tested.
