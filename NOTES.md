@@ -130,3 +130,6 @@ Stock tree ChopinKernels/android_kernel_chopin_android_T T @0647a49
   without linux/eventpoll.h on 4.14 (upstream fixed after v1.0.0 in
   477ae3f). Added the include to bakasu-susfs-v2.4.0.patch; verified
   the updated patch applies cleanly to a fresh v1.0.0 checkout.
+- Run 51088875420 failed: eventpoll.h included before fs.h breaks on
+  4.14 (header not self-contained: INIT_LIST_HEAD/struct file/capable).
+  Moved the include after linux/poll.h.
