@@ -113,3 +113,16 @@ Stock tree ChopinKernels/android_kernel_chopin_android_T T @0647a49
   NOTE: /proc/config.gz will show stock_defconfig (Xiaomi hardcodes
   IKCONFIG source), not the build config.
 - NOT boot-tested. Backup boot+dtbo before flashing; MIUI14 only.
+
+## BakaSU v1.0.0 upgrade (2026-12-22)
+
+- Reason: Zygisk Next CI 895 hidden memory mode requires KernelSU
+  UAPI >= 7; pinned 963810b is UAPI 6. BakaSU v1.0.0 (5a0e8dd) is
+  UAPI 7 (UID policy snapshot/event-fd ioctls + fastbootd check).
+- Local check: full clone at 5a0e8dd, git describe v1.0.0,
+  uapi/supercall.h KERNEL_SU_UAPI_VERSION=7; seria
+  bakasu-susfs-v2.4.0.patch applies cleanly (line offsets only,
+  5 files, +25/-3). Kconfig still has KSU/KSU_SUSFS/manual/tracepoint
+  symbols, so workflow config appends unchanged.
+- Pin updated in profile; release text updated. Manager must be
+  upgraded to BakaSU v1.0.0 APK to match UAPI 7 ksud.

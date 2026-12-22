@@ -1255,7 +1255,7 @@ jobs:
             ROM: MIUI 14 (Android 13)
             Kernel: Linux 4.14.186${{ env.KERNEL_LOCALVERSION }}
             Variant: ${{ env.VARIANT }}
-            Root: BakaSU (pinned 963810b) + SUSFS v2.4.0 inline hooks
+            Root: BakaSU v1.0.0 (pinned 5a0e8dd, UAPI 7) + SUSFS v2.4.0 inline hooks
             Package: AnyKernel3, flash in TWRP
             Build: ${{ github.sha }}
           files: device_kernel/${{ env.PACK_NAME }}
